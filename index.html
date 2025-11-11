@@ -1,0 +1,381 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cubaclick Combos</title>
+<style>
+:root{
+  --bg:#0b0c10; --panel:#151720; --ink:#f5f7fb; --muted:#aab1c2;
+  --line:#242a36; --accent:#ff3b5c; --ok:#2bd37e; --warn:#ffb020;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;}
+header{position:sticky;top:0;background:linear-gradient(180deg,#121420,#0b0c10);padding:14px 16px;border-bottom:1px solid var(--line);z-index:9}
+h1{margin:0;font-size:20px}
+.container{max-width:900px;margin:0 auto;padding:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 200px}
+label{display:block;font-size:12px;color:var(--muted);margin:6px 0}
+input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#10131a;color:var(--ink)}
+button{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#1b1f2b;color:var(--ink);font-weight:600}
+button.primary{background:var(--accent);border-color:#7d1c2a;color:#fff}
+button.ok{background:var(--ok);border-color:#1a6b46;color:#021}
+button.ghost{background:transparent;border:1px dashed var(--line);color:var(--muted)}
+.badge{display:inline-block;background:#0f121a;border:1px solid var(--line);padding:6px 10px;border-radius:999px;color:var(--muted);font-size:12px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{background:#0f121a}
+.tabs button.active{background:#2b3040}
+table{width:100%;border-collapse:collapse}
+th,td{border-bottom:1px solid var(--line);padding:10px 6px;font-size:14px}
+td.right,th.right{text-align:right}
+.small{font-size:12px;color:var(--muted)}
+.kpi{display:flex;gap:10px}
+.kpi .box{flex:1;background:#0f121a;border:1px solid var(--line);border-radius:12px;padding:10px}
+.kpi .value{font-size:18px;font-weight:700}
+a{color:#82b7ff;text-decoration:none}
+footer{color:var(--muted);text-align:center;padding:24px 0;font-size:12px}
+.del{background:#3a1d24;border-color:#5a2a33;color:#ff7b8a}
+.edit{background:#203024;border-color:#314a33;color:#9cffb4}
+hr{border:0;height:1px;background:var(--line);margin:12px 0}
+</style>
+</head>
+<body>
+<header><h1>🧮 Cubaclick Combos</h1></header>
+
+<div class="container">
+  <div class="tabs">
+    <button id="tabProductos" onclick="showTab('productos')">1) Productos</button>
+    <button id="tabCombo" onclick="showTab('combo')">2) Armar combo</button>
+    <button id="tabVentas" onclick="showTab('ventas')">3) Precio de venta</button>
+    <button id="tabGuardados" onclick="showTab('guardados')">Guardados</button>
+  </div>
+
+  <!-- Productos -->
+  <section id="productos" class="card">
+    <div class="badge">Base de datos de productos</div>
+    <div class="row">
+      <div><label>Nombre</label><input id="p_nombre" placeholder="Ej: Carne de cerdo"></div>
+      <div><label>Unidad</label>
+        <select id="p_unidad">
+          <option>lb</option><option>kg</option><option>paquete</option>
+          <option>lata</option><option>pomo</option><option>unidad</option><option>otro</option>
+        </select>
+      </div>
+      <div><label>Costo (CUP) por unidad</label><input id="p_costo" type="number" step="0.01" min="0"></div>
+      <div style="align-self:end"><button class="primary" onclick="addProducto()">Agregar</button></div>
+    </div>
+    <div class="small">Administra tus productos. Todo se guarda en tu teléfono.</div>
+    <table id="tablaProductos">
+      <thead><tr><th>Producto</th><th>Unidad</th><th class="right">Costo (CUP)</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <!-- Combo -->
+  <section id="combo" class="card" style="display:none">
+    <div class="badge">Armar combo</div>
+    <div class="row">
+      <div><label>Selecciona producto</label><select id="c_producto"></select></div>
+      <div><label>Cantidad</label><input id="c_cantidad" type="number" step="0.01" min="0.01" value="1"></div>
+      <div style="align-self:end"><button class="primary" onclick="addItemCombo()">Añadir al combo</button></div>
+    </div>
+
+    <table id="tablaCombo">
+      <thead><tr><th>Producto</th><th>Unidad</th><th class="right">Cant.</th><th class="right">Unit (CUP)</th><th class="right">Total (CUP)</th><th></th></tr></thead>
+      <tbody></tbody>
+      <tfoot>
+        <tr><td colspan="4" class="right">Subtotal</td><td class="right" id="co_sub">0</td><td></td></tr>
+      </tfoot>
+    </table>
+
+    <div class="row">
+      <div><label>Ganancia fija a sumar (CUP)</label><input id="co_ganancia" type="number" step="1" min="0" value="4000"></div>
+      <div><label>Dividir entre (porciones)</label><input id="co_dividir" type="number" min="1" value="1"></div>
+      <div><label>Tasa CUP→USD</label><input id="co_tasa" type="number" step="0.01" min="0" value="380"></div>
+    </div>
+
+    <div class="kpi">
+      <div class="box"><div class="small">Total combo (CUP)</div><div class="value" id="co_total">0</div></div>
+      <div class="box"><div class="small">Precio por porción (CUP)</div><div class="value" id="co_porcion_cup">0</div></div>
+      <div class="box"><div class="small">Precio por porción (USD)</div><div class="value" id="co_porcion_usd">0</div></div>
+    </div>
+
+    <div class="row" style="margin-top:10px">
+      <button onclick="limpiarCombo()">Limpiar</button>
+      <button class="ok" onclick="guardarCombo()">Guardar</button>
+      <button class="primary" onclick="compartirWhatsApp()">Enviar a WhatsApp</button>
+    </div>
+
+    <div class="small" id="co_msg"></div>
+  </section>
+
+  <!-- Ventas -->
+  <section id="ventas" class="card" style="display:none">
+    <div class="badge">Precio de venta (por producto)</div>
+    <div class="row">
+      <div><label>Producto</label><select id="v_producto"></select></div>
+      <div><label>Dividir en (cantidades)</label><input id="v_dividir" type="number" min="1" value="1"></div>
+      <div><label>Tasa CUP→USD</label><input id="v_tasa" type="number" step="0.01" min="0" value="380"></div>
+    </div>
+    <div class="row">
+      <div><label>Ganancia fija total a sumar (CUP) (opcional)</label><input id="v_gf" type="number" min="0" value="0"></div>
+      <div><label>Precio de venta por pieza (USD) (opcional)</label><input id="v_pv_usd" type="number" step="0.01" placeholder="Si lo pones, calcula ganancia"></div>
+      <div style="align-self:end"><button class="primary" onclick="calcVenta()">Calcular</button></div>
+    </div>
+    <div class="kpi">
+      <div class="box"><div class="small">Costo por pieza (USD)</div><div class="value" id="v_unit_usd">0</div></div>
+      <div class="box"><div class="small">Ganancia por pieza (USD)</div><div class="value" id="v_profit_usd">0</div></div>
+    </div>
+    <div id="v_desc" class="small"></div>
+  </section>
+
+  <!-- Guardados -->
+  <section id="guardados" class="card" style="display:none">
+    <div class="badge">Combos guardados</div>
+    <div id="list_guardados" class="small">No hay combos guardados.</div>
+  </section>
+
+  <footer>Hecho para <b>Cubaclick</b>. Funciona sin internet para calcular. Los datos se guardan en tu teléfono.</footer>
+</div>
+
+<script>
+// ====== STORAGE ======
+const LS_PROD = 'cc_prod_db_v1';
+const LS_COMB = 'cc_combos_v1';
+let productos = JSON.parse(localStorage.getItem(LS_PROD) || '[]');
+let comboItems = [];
+let combosGuardados = JSON.parse(localStorage.getItem(LS_COMB) || '[]');
+
+function saveProd(){ localStorage.setItem(LS_PROD, JSON.stringify(productos)); fillSelects(); renderProductos(); }
+function saveCombos(){ localStorage.setItem(LS_COMB, JSON.stringify(combosGuardados)); renderGuardados(); }
+
+// ====== UI HELPERS ======
+function money(x){ x = Number(x)||0; return (Math.round((x+Number.EPSILON)*100)/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function showTab(id){
+  ['productos','combo','ventas','guardados'].forEach(s=>{
+    document.getElementById(s).style.display = s===id? 'block':'none';
+    document.getElementById('tab'+s.charAt(0).toUpperCase()+s.slice(1)).classList.toggle('active', s===id);
+  });
+  if(id==='combo'){ updateCombo(); }
+  if(id==='guardados'){ renderGuardados(); }
+  if(id==='ventas'){ fillSelects(); }
+}
+showTab('productos');
+
+// ====== PRODUCTOS ======
+function renderProductos(){
+  const tb = document.querySelector('#tablaProductos tbody');
+  tb.innerHTML = '';
+  productos.forEach((p,idx)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${p.nombre}</td>
+      <td>${p.unidad}</td>
+      <td class="right">${money(p.costo)}</td>
+      <td class="right">
+        <button class="edit" onclick="editarProducto(${idx})">Editar</button>
+        <button class="del" onclick="borrarProducto(${idx})">Borrar</button>
+      </td>
+    `;
+    tb.appendChild(tr);
+  });
+  fillSelects();
+}
+function addProducto(){
+  const nombre = document.getElementById('p_nombre').value.trim();
+  const unidad = document.getElementById('p_unidad').value;
+  const costo = Number(document.getElementById('p_costo').value||0);
+  if(!nombre || !costo){ alert('Completa nombre y costo.'); return; }
+  productos.push({nombre, unidad, costo});
+  document.getElementById('p_nombre').value='';
+  document.getElementById('p_costo').value='';
+  saveProd();
+}
+function editarProducto(i){
+  const p = productos[i];
+  const nombre = prompt('Nombre', p.nombre); if(nombre===null) return;
+  const unidad = prompt('Unidad (lb, kg, paquete...)', p.unidad); if(unidad===null) return;
+  const costo = prompt('Costo (CUP)', p.costo); if(costo===null) return;
+  productos[i] = {nombre: nombre.trim(), unidad: unidad.trim(), costo: Number(costo)};
+  saveProd();
+}
+function borrarProducto(i){
+  if(!confirm('¿Eliminar producto?')) return;
+  productos.splice(i,1); saveProd();
+}
+function fillSelects(){
+  const sel1 = document.getElementById('c_producto');
+  const sel2 = document.getElementById('v_producto');
+  if(!sel1 || !sel2) return;
+  [sel1, sel2].forEach(sel => { sel.innerHTML=''; productos.forEach((p,idx)=> {
+      const o=document.createElement('option'); o.value=idx; o.textContent=`${p.nombre} (${p.unidad}) — ${money(p.costo)} CUP`; sel.appendChild(o);
+  }); });
+}
+renderProductos();
+
+// ====== COMBO ======
+function addItemCombo(){
+  const idx = Number(document.getElementById('c_producto').value||0);
+  if(productos.length===0){ alert('Primero crea productos.'); return; }
+  const p = productos[idx];
+  const cant = Number(document.getElementById('c_cantidad').value||0);
+  if(!cant){ alert('Cantidad inválida.'); return; }
+  comboItems.push({idx, cantidad:cant});
+  updateCombo();
+}
+function updateCombo(){
+  const tb = document.querySelector('#tablaCombo tbody');
+  tb.innerHTML = '';
+  let subtotal = 0;
+  comboItems.forEach((it,i)=>{
+    const p = productos[it.idx];
+    const total = p.costo * it.cantidad;
+    subtotal += total;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${p.nombre}</td>
+      <td>${p.unidad}</td>
+      <td class="right">${money(it.cantidad)}</td>
+      <td class="right">${money(p.costo)}</td>
+      <td class="right">${money(total)}</td>
+      <td class="right"><button class="del" onclick="delItemCombo(${i})">Borrar</button></td>
+    `;
+    tb.appendChild(tr);
+  });
+  document.getElementById('co_sub').textContent = money(subtotal);
+
+  const gf = Number(document.getElementById('co_ganancia').value||0);
+  const por = Math.max(1, Number(document.getElementById('co_dividir').value||1));
+  const tasa = Number(document.getElementById('co_tasa').value||0);
+  const total = subtotal + gf;
+  document.getElementById('co_total').textContent = money(total);
+  const pCup = total/por;
+  document.getElementById('co_porcion_cup').textContent = money(pCup);
+  const pUsd = tasa>0 ? pCup/tasa : 0;
+  document.getElementById('co_porcion_usd').textContent = money(pUsd);
+}
+['co_ganancia','co_dividir','co_tasa'].forEach(id => document.getElementById(id).addEventListener('input', updateCombo));
+function delItemCombo(i){ comboItems.splice(i,1); updateCombo(); }
+function limpiarCombo(){ comboItems=[]; updateCombo(); }
+
+function comboToText(items, tasa){
+  // Build WhatsApp text like the example
+  let lines = [];
+  lines.push('Combo #1'); // can be edited by user when sending
+  let subtotal = 0;
+  items.forEach(it=>{
+    const p = productos[it.idx];
+    subtotal += p.costo * it.cantidad;
+    lines.push(`${money(it.cantidad)} ${p.unidad} de ${p.nombre}`);
+  });
+  const gf = Number(document.getElementById('co_ganancia').value||0);
+  const totalCup = subtotal + gf;
+  const totalUsd = tasa>0 ? totalCup/tasa : 0;
+  lines.push(`Total = ${money(totalUsd)} USD`);
+  return lines.join('\n');
+}
+function compartirWhatsApp(){
+  const tasa = Number(document.getElementById('co_tasa').value||0);
+  if(comboItems.length===0){ alert('Agrega al menos un producto.'); return; }
+  const text = comboToText(comboItems, tasa);
+  const url = 'https://api.whatsapp.com/send?text=' + encodeURIComponent(text);
+  window.open(url, '_blank');
+}
+
+function guardarCombo(){
+  if(comboItems.length===0){ alert('Agrega productos al combo.'); return; }
+  const name = prompt('Nombre o número del combo (ej: Combo #1):', 'Combo #1');
+  if(!name) return;
+  const gf = Number(document.getElementById('co_ganancia').value||0);
+  const por = Math.max(1, Number(document.getElementById('co_dividir').value||1));
+  const tasa = Number(document.getElementById('co_tasa').value||0);
+  combosGuardados.push({name, items: comboItems, gf, por, tasa, ts: Date.now()});
+  saveCombos();
+  document.getElementById('co_msg').textContent = '✅ Combo guardado.';
+}
+
+function renderGuardados(){
+  const box = document.getElementById('list_guardados');
+  if(combosGuardados.length===0){ box.textContent = 'No hay combos guardados.'; return; }
+  box.innerHTML = '';
+  combosGuardados.forEach((c, i)=>{
+    // compute totals
+    let subtotal = 0;
+    c.items.forEach(it => { const p = productos[it.idx]||{costo:0}; subtotal += (p.costo||0) * it.cantidad; });
+    const total = subtotal + (c.gf||0);
+    const por = Math.max(1,c.por||1);
+    const tasa = c.tasa||0;
+    const pUsd = tasa>0 ? (total/por)/tasa : 0;
+    const div = document.createElement('div');
+    div.className='card';
+    const list = c.items.map(it=>{
+      const p=productos[it.idx]||{nombre:'(Eliminado)',unidad:'',costo:0}; 
+      return `${money(it.cantidad)} ${p.unidad} de ${p.nombre}`;
+    }).join('<br>');
+    div.innerHTML = `
+      <b>${c.name}</b> <span class="small">(${new Date(c.ts).toLocaleString()})</span><br>
+      ${list}
+      <hr>
+      <div class="small">Total (CUP): <b>${money(total)}</b> · Porción (USD): <b>${money(pUsd)}</b></div>
+      <div class="row" style="margin-top:6px">
+        <button class="edit" onclick="cargarGuardado(${i})">Editar</button>
+        <button class="primary" onclick="shareGuardado(${i})">WhatsApp</button>
+        <button class="del" onclick="borrarGuardado(${i})">Eliminar</button>
+      </div>
+    `;
+    box.appendChild(div);
+  });
+}
+function cargarGuardado(i){
+  const c = combosGuardados[i];
+  comboItems = JSON.parse(JSON.stringify(c.items||[]));
+  document.getElementById('co_ganancia').value = c.gf||0;
+  document.getElementById('co_dividir').value = Math.max(1,c.por||1);
+  document.getElementById('co_tasa').value = c.tasa||380;
+  showTab('combo'); updateCombo();
+}
+function shareGuardado(i){
+  const c = combosGuardados[i];
+  comboItems = JSON.parse(JSON.stringify(c.items||[]));
+  document.getElementById('co_ganancia').value = c.gf||0;
+  document.getElementById('co_dividir').value = Math.max(1,c.por||1);
+  document.getElementById('co_tasa').value = c.tasa||380;
+  const text = comboToText(comboItems, c.tasa||0).replace('Combo #1', c.name||'Combo');
+  const url = 'https://api.whatsapp.com/send?text=' + encodeURIComponent(text);
+  window.open(url, '_blank');
+}
+function borrarGuardado(i){
+  if(!confirm('¿Eliminar combo guardado?')) return;
+  combosGuardados.splice(i,1); saveCombos();
+}
+
+// ====== VENTAS ======
+function calcVenta(){
+  if(productos.length===0){ alert('Primero crea productos.'); return; }
+  const idx = Number(document.getElementById('v_producto').value||0);
+  const p = productos[idx];
+  const dividir = Math.max(1, Number(document.getElementById('v_dividir').value||1));
+  const tasa = Number(document.getElementById('v_tasa').value||0);
+  const gf = Number(document.getElementById('v_gf').value||0);
+  const pvUsd = Number(document.getElementById('v_pv_usd').value||0);
+
+  const totalCup = p.costo + gf; // costo de ese producto + ganancia total (si quieres repercutirla)
+  const unitCup = totalCup/dividir;
+  const unitUsd = tasa>0 ? unitCup/tasa : 0;
+
+  let profitUsd = 0;
+  if(pvUsd){ profitUsd = pvUsd - unitUsd; }
+
+  document.getElementById('v_unit_usd').textContent = money(unitUsd);
+  document.getElementById('v_profit_usd').textContent = money(profitUsd);
+  document.getElementById('v_desc').textContent = `${p.nombre} (${p.unidad}) — Costo base ${money(p.costo)} CUP.`;
+}
+
+// Init selects based on products
+fillSelects();
+</script>
+</body>
+</html>
